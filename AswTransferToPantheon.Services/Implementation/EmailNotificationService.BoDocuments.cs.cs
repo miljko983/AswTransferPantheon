@@ -79,30 +79,33 @@ public sealed partial class EmailNotificationService
                 ? "BODokumenti.Errors"
                 : "BODokumenti.Completed";
 
-            if (!TryGetNotification(key, out var notification))
-                return;
+            await Record(groupName, taskName, "BO", key, () => BoRows(result), async () =>
+            {
+                if (!TryGetNotification(key, out var notification))
+                    return;
 
-            var content = BuildBoDocumentContent(
-                groupName, taskName, result);
+                var content = BuildBoDocumentContent(
+                    groupName, taskName, result);
 
-            var template = string.IsNullOrWhiteSpace(notification.BodyTemplate)
-                ? "<html><body>{{Content}}</body></html>"
-                : notification.BodyTemplate;
+                var template = string.IsNullOrWhiteSpace(notification.BodyTemplate)
+                    ? "<html><body>{{Content}}</body></html>"
+                    : notification.BodyTemplate;
 
-            var body = template
-                .Replace("{{Date}}",
-                    HtmlEncoder.Default.Encode(result.Datum.ToString("dd.MM.yyyy")))
-                .Replace("{{ImportId}}",
-                    HtmlEncoder.Default.Encode(result.ImportId?.ToString() ?? "-"))
-                .Replace("{{Status}}",
-                    HtmlEncoder.Default.Encode(result.Status))
-                .Replace("{{Content}}", content);
+                var body = template
+                    .Replace("{{Date}}",
+                        HtmlEncoder.Default.Encode(result.Datum.ToString("dd.MM.yyyy")))
+                    .Replace("{{ImportId}}",
+                        HtmlEncoder.Default.Encode(result.ImportId?.ToString() ?? "-"))
+                    .Replace("{{Status}}",
+                        HtmlEncoder.Default.Encode(result.Status))
+                    .Replace("{{Content}}", content);
 
-            var sent = await SendEmail(
-                notification.Subject, body, key, token);
+                var sent = await SendEmail(
+                    notification.Subject, body, key, token);
 
-            if (sent && !result.SamoProvera && snapshot is not null)
-                boMailHistory[historyKey] = snapshot;
+                if (sent && !result.SamoProvera && snapshot is not null)
+                    boMailHistory[historyKey] = snapshot;
+            }, token);
         }
         finally
         {

@@ -20,15 +20,17 @@ public sealed partial class EmailNotificationService : IEmailNotificationService
         IOptions<EmailConfiguration> configuration,
         EmailRecipientCache emailRecipientCache,
         EmailErrorHistoryService emailErrorHistory,
-        ITransferFileLogger emailHistoryLogger)
+        ITransferFileLogger emailHistoryLogger,
+        TransferJournal? journal = null)
     {
+        this.journal = journal;
         this.configuration = configuration.Value;
         this.emailRecipientCache = emailRecipientCache;
         this.emailErrorHistory = emailErrorHistory;
         this.emailHistoryLogger = emailHistoryLogger;
     }
 
-    public Task SendTestEmail(CancellationToken token)
+    private Task SendTestEmailCore(CancellationToken token)
     {
         if (!TryGetNotification(
                 "Startup.Test",
@@ -48,7 +50,7 @@ public sealed partial class EmailNotificationService : IEmailNotificationService
         return SendEmail(notification.Subject, body, "Startup", token);
     }
 
-    public Task SendBadRecordsSummaryEmail(string groupName, string taskName, List<BadRecordInfo> badRecords, CancellationToken token)
+    private Task SendBadRecordsSummaryEmailCore(string groupName, string taskName, List<BadRecordInfo> badRecords, CancellationToken token)
     {
         if (badRecords.Count == 0)
         {
@@ -78,7 +80,7 @@ public sealed partial class EmailNotificationService : IEmailNotificationService
         return SendEmail(subject, body, taskName, token);
     }
 
-    public Task SendTaskErrorEmail(string groupName, string taskName, string message, Exception exception, CancellationToken token, string notificationKey = "Task.Error")
+    private Task SendTaskErrorEmailCore(string groupName, string taskName, string message, Exception exception, CancellationToken token, string notificationKey = "Task.Error")
     {
         if (!TryGetNotification(
                 notificationKey,
@@ -110,9 +112,11 @@ public sealed partial class EmailNotificationService : IEmailNotificationService
         if (recipients is null ||
             recipients.To.Count == 0)
         {
+            SetDelivery("NEMA_PRIMALACA");
             return false;
         }
 
+        SetDelivery("GRESKA_SLANJA");
         using var mailMessage = new MailMessage
         {
             From = new MailAddress(configuration.From),
@@ -144,6 +148,7 @@ public sealed partial class EmailNotificationService : IEmailNotificationService
         await smtpClient.SendMailAsync(
             mailMessage,
             token);
+        SetDelivery("SMTP_PRIHVATIO");
 
         return true;
     }
@@ -219,7 +224,7 @@ public sealed partial class EmailNotificationService : IEmailNotificationService
             .Replace("{{Exception}}", HtmlEncoder.Default.Encode(exception));
     }
 
-    public Task SendCreatedArticlesSummaryEmail(
+    private Task SendCreatedArticlesSummaryEmailCore(
     string groupName,
     string taskName,
     List<CreatedArticleInfo> articles,
@@ -310,7 +315,7 @@ public sealed partial class EmailNotificationService : IEmailNotificationService
         return builder.ToString();
     }
 
-    public Task SendCreatedDocumentsSummaryEmail(string groupName, string taskName, List<CreatedDocumentInfo> documents, CancellationToken token)
+    private Task SendCreatedDocumentsSummaryEmailCore(string groupName, string taskName, List<CreatedDocumentInfo> documents, CancellationToken token)
     {
         if (documents.Count == 0)
         {
@@ -371,7 +376,7 @@ public sealed partial class EmailNotificationService : IEmailNotificationService
         return builder.ToString();
     }
 
-    public Task SendDocumentCreationErrorsSummaryEmail(string groupName, string taskName, List<BadRecordInfo> errors, CancellationToken token)
+    private Task SendDocumentCreationErrorsSummaryEmailCore(string groupName, string taskName, List<BadRecordInfo> errors, CancellationToken token)
     {
         if (errors.Count == 0)
         {
@@ -388,7 +393,7 @@ public sealed partial class EmailNotificationService : IEmailNotificationService
         return SendEmail(notification.Subject, body, "Dokumenti", token);
     }
 
-    public Task SendCreatedIdentiCentrosinergijaSummaryEmail(string groupName, string taskName, List<CreatedIdentCentrosinergijaInfo> identi, CancellationToken token)
+    private Task SendCreatedIdentiCentrosinergijaSummaryEmailCore(string groupName, string taskName, List<CreatedIdentCentrosinergijaInfo> identi, CancellationToken token)
     {
         if (identi.Count == 0)
         {
@@ -493,7 +498,7 @@ public sealed partial class EmailNotificationService : IEmailNotificationService
         return builder.ToString();
     }
 
-    public Task SendApplicationClosingEmail(
+    private Task SendApplicationClosingEmailCore(
     string reason,
     CancellationToken token)
     {

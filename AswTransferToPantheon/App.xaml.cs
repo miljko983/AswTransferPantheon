@@ -41,6 +41,8 @@ namespace AswTransferToPantheon
                 services.AddTransient<IArtikliTransferService, ArtikliTransferService>();
                 services.AddTransient<IVlpIzvSveTransferService, VlpIzvSveTransferService>();
                 services.AddSingleton<ITransferFileLogger, TransferFileLogger>();
+                services.AddSingleton<TransferJournal>();
+                services.AddHostedService(sp => sp.GetRequiredService<TransferJournal>());
                 services.AddSingleton<EmailRecipientCache>();
                 services.AddHostedService<EmailRecipientRefreshService>();
                 services.AddSingleton<IEmailNotificationService, EmailNotificationService>();

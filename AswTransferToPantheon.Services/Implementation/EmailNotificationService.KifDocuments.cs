@@ -14,7 +14,7 @@ namespace AswTransferToPantheon.Services.Implementation;
 
 public sealed partial class EmailNotificationService
 {
-    public async Task SendKifDocumentSuccessEmail(
+    private async Task SendKifDocumentSuccessEmailCore(
         string groupName, string taskName, KifDocumentRunResult result, CancellationToken token)
     {
         ArgumentNullException.ThrowIfNull(result);
@@ -30,7 +30,7 @@ public sealed partial class EmailNotificationService
         await SendKifNotificationAsync(key, notification, content, groupName, taskName, result, token);
     }
 
-    public async Task SendKifDocumentErrorsEmail(
+    private async Task SendKifDocumentErrorsEmailCore(
         string groupName, string taskName, KifDocumentRunResult result, CancellationToken token)
     {
         ArgumentNullException.ThrowIfNull(result);

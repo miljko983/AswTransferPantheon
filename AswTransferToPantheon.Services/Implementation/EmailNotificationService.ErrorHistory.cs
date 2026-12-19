@@ -86,6 +86,16 @@ public sealed partial class EmailNotificationService
                     break;
             }
 
+            if (toSend.Count < snapshot.Count && currentAttempt.Value is { } attempt)
+            {
+                // The history service returns copies. Compare the same fields used for filtering.
+                static (string, string, string, string) Fields(BadRecordInfo item) =>
+                    (item.TableName, item.Key, item.Message, item.Exception);
+                var included = toSend.Select(Fields).ToHashSet();
+                for (int i = 0; i < snapshot.Count; i++)
+                    if (!included.Contains(Fields(snapshot[i]))) attempt.Skipped.Add(i + 1);
+            }
+
             if (toSend.Count == 0)
             {
                 LogEmailHistoryInfo(groupName, taskName,

@@ -15,7 +15,7 @@ namespace AswTransferToPantheon.Services.Implementation;
 
 public sealed partial class EmailNotificationService
 {
-    public async Task SendWmsDocumentSuccessEmail(
+    private async Task SendWmsDocumentSuccessEmailCore(
         string groupName, string taskName, WmsDocumentRunResult result, CancellationToken token)
     {
         ArgumentNullException.ThrowIfNull(result);
@@ -33,7 +33,7 @@ public sealed partial class EmailNotificationService
             groupName, taskName, result, kind, false, token);
     }
 
-    public async Task SendWmsDocumentErrorsEmail(
+    private async Task SendWmsDocumentErrorsEmailCore(
         string groupName, string taskName, WmsDocumentRunResult result, CancellationToken token)
     {
         ArgumentNullException.ThrowIfNull(result);
