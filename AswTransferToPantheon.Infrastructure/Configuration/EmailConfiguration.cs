@@ -2,6 +2,10 @@
 
 public sealed class EmailConfiguration
 {
+    // Existing configurations use the original username/password flow.
+    public string Provider { get; set; } = "Password";
+    public Microsoft365MailConfiguration Microsoft365 { get; set; } = new();
+
     public bool Enabled { get; set; }
 
     public string SmtpHost { get; set; } = string.Empty;

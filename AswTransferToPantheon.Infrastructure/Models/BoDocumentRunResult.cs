@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace AswTransferToPantheon.Infrastructure.Models;
@@ -23,6 +23,10 @@ public sealed class BoDocumentRunResult
     public bool ResponseComplete { get; set; }
 
     public TimeSpan Duration { get; set; }
+
+    public BoAccountTotals? Konta20 { get; set; }
+    public IReadOnlyList<BoOpenDocument>? OpenDocuments { get; set; }
+    public bool MailDetailsUnavailable { get; set; }
 
     public bool HasErrors =>
         ExecutionException != null
@@ -85,3 +89,5 @@ public sealed class BoDocumentError
     public string Procedura { get; set; } = "";
     public int? Linija { get; set; }
 }
+public sealed record BoAccountTotals(string Nalog, decimal Debit, decimal Credit);
+public sealed record BoOpenDocument(string Key, string Source, string Receiver);

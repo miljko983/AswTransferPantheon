@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Data;
 using System.Diagnostics;
 using System.Globalization;
@@ -98,10 +98,58 @@ public sealed class BoDocumentImportService(
             }
         }
 
+        await LoadMailDetailsAsync(result, token);
         watch.Stop();
         result.Duration = watch.Elapsed;
 
         return result;
+    }
+
+    private async Task LoadMailDetailsAsync(BoDocumentRunResult result, CancellationToken token)
+    {
+        if (result.SamoProvera || result.ImportId is null)
+            return;
+
+        try
+        {
+            await using var db = new SqlConnection(BuildConnectionString());
+            await db.OpenAsync(token);
+            using var query = db.CreateCommand();
+            query.Parameters.Add("@ImportId", SqlDbType.BigInt).Value = result.ImportId.Value;
+            query.CommandText = """
+                SELECT k.Nalog, SUM(i.anDebit), SUM(i.anCredit)
+                FROM dbo._tb_BOImportKontrola k
+                LEFT JOIN dbo.tHE_AcctTransItem i
+                  ON i.acKey=k.Nalog AND i.acAcct LIKE '20%'
+                WHERE k.ImportId=@ImportId AND NULLIF(RTRIM(k.Nalog),'') IS NOT NULL
+                GROUP BY k.Nalog;
+
+                SELECT DISTINCT m.acKey, d.Dokument, m.acReceiver
+                FROM dbo._tb_BOImportDokumenti d
+                JOIN dbo.tHE_Move m ON m.acKey=d.acKey
+                WHERE d.ImportId=@ImportId AND m.acVerifyStatus='O'
+                ORDER BY m.acKey;
+                """;
+            await using var reader = await query.ExecuteReaderAsync(token);
+            if (await reader.ReadAsync(token))
+                result.Konta20 = new(reader.GetString(0).Trim(),
+                    reader.IsDBNull(1) ? 0m : Convert.ToDecimal(reader.GetValue(1)),
+                    reader.IsDBNull(2) ? 0m : Convert.ToDecimal(reader.GetValue(2)));
+
+            if (!await reader.NextResultAsync(token))
+                throw new InvalidOperationException("Nedostaje pregled BO dokumenata.");
+            var items = new List<BoOpenDocument>();
+            while (await reader.ReadAsync(token))
+                items.Add(new(reader.GetString(0).Trim(), reader[1].ToString()?.Trim() ?? "",
+                    reader[2].ToString()?.Trim() ?? ""));
+            result.OpenDocuments = items;
+        }
+        catch (Exception ex) when (!token.IsCancellationRequested)
+        {
+            // Dopuna mejla ne sme da promeni ishod već završenog uvoza.
+            result.MailDetailsUnavailable = true;
+            System.Diagnostics.Trace.TraceWarning("BO mail {0}: {1}", result.ImportId, ex.Message);
+        }
     }
 
     private static long? GetStartedImportId(string message)

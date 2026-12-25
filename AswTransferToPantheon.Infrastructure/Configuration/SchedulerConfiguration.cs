@@ -2,6 +2,8 @@
 
 public sealed class SchedulerConfiguration
 {
+    public int ClWmsCommandTimeoutSeconds { get; set; } = 3600;
+
     public List<DailyTask> DailyTasks { get; set; } = [];
 
     public List<PeriodicTask> PeriodicTasks { get; set; } = [];

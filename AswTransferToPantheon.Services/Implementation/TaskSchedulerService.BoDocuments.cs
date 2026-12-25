@@ -140,13 +140,18 @@ public partial class TaskSchedulerService
 
                     // Pamti se vreme pokušaja i kada obrada prijavi grešku.
                     lastAttemptAt = now;
-                    executionDate = now.Date.AddDays(-1);//now.Date;
+                    // Oba datuma racunamo od istog termina, cak i ako obrada predje ponoc.
+                    for (var daysBack = 2; daysBack >= 1; daysBack--)
+                    {
+                        token.ThrowIfCancellationRequested();
+                        executionDate = now.Date.AddDays(-daysBack);
 
-                    await ExecuteBoDocuments(
-                        configuration,
-                        executionDate.Value,
-                        group,
-                        token);
+                        await ExecuteBoDocuments(
+                            configuration,
+                            executionDate.Value,
+                            group,
+                            token);
+                    }
                 }
                 finally
                 {

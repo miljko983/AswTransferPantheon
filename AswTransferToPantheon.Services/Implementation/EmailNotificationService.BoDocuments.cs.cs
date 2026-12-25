@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Text;
 using System.Text.Encodings.Web;
@@ -234,6 +234,16 @@ public sealed partial class EmailNotificationService
 
             Row("Duguje naloga", summary.DugujeNaloga);
             Row("Potražuje naloga", summary.PotrazujeNaloga);
+            if (result.Konta20 is { } totals)
+            {
+                var culture = System.Globalization.CultureInfo.GetCultureInfo("sr-Latn-RS");
+                string Amount(decimal value) => value.ToString("N2", culture);
+                Row("Iznos potraživanja (20%)",
+                    $"{Amount(totals.Debit - totals.Credit)} (duguje {Amount(totals.Debit)}, potražuje {Amount(totals.Credit)})");
+            }
+            else if (!result.SamoProvera && !string.IsNullOrWhiteSpace(summary.Nalog))
+                Row("Iznos potraživanja (20%)", "Nije dostupno");
+
             Row("Razlika za izravnanje", summary.RazlikaZaIzravnanje);
 
             builder.AppendLine("</table>");
@@ -361,6 +371,23 @@ public sealed partial class EmailNotificationService
 
             builder.AppendLine("</table>");
         }
+
+        if (result.OpenDocuments is { } open)
+        {
+            builder.AppendLine($"<h4>Dokumenti iz ovog uvoza sa statusom O ({open.Count})</h4>");
+            if (open.Count > 0)
+            {
+                builder.AppendLine("<table border='1' cellpadding='5' cellspacing='0'>" +
+                    "<tr><th>Pantheon dokument</th><th>BO broj</th><th>Primalac</th></tr>");
+                foreach (var doc in open)
+                    builder.AppendLine($"<tr><td>{H(doc.Key)}</td><td>{H(doc.Source)}</td>" +
+                        $"<td>{H(doc.Receiver)}</td></tr>");
+                builder.AppendLine("</table>");
+            }
+        }
+
+        if (result.MailDetailsUnavailable)
+            builder.AppendLine("<p>Podaci za konta 20% ili dokumente sa statusom O nisu u potpunosti dostupni.</p>");
 
         return builder.ToString();
     }

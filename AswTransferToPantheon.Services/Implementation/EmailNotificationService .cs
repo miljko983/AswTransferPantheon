@@ -12,6 +12,7 @@ namespace AswTransferToPantheon.Services.Implementation;
 public sealed partial class EmailNotificationService : IEmailNotificationService
 {
     private readonly EmailConfiguration configuration;
+    private readonly SmtpDelivery delivery;
     private readonly EmailRecipientCache emailRecipientCache;
     private readonly EmailErrorHistoryService emailErrorHistory;
     private readonly ITransferFileLogger emailHistoryLogger;
@@ -25,6 +26,7 @@ public sealed partial class EmailNotificationService : IEmailNotificationService
     {
         this.journal = journal;
         this.configuration = configuration.Value;
+        delivery = new SmtpDelivery(this.configuration);
         this.emailRecipientCache = emailRecipientCache;
         this.emailErrorHistory = emailErrorHistory;
         this.emailHistoryLogger = emailHistoryLogger;
@@ -119,7 +121,7 @@ public sealed partial class EmailNotificationService : IEmailNotificationService
         SetDelivery("GRESKA_SLANJA");
         using var mailMessage = new MailMessage
         {
-            From = new MailAddress(configuration.From),
+            From = new MailAddress(delivery.From),
             Subject = subject,
             Body = body,
             IsBodyHtml = true
@@ -135,19 +137,7 @@ public sealed partial class EmailNotificationService : IEmailNotificationService
             mailMessage.CC.Add(cc);
         }
 
-        using var smtpClient = new SmtpClient(
-            configuration.SmtpHost,
-            configuration.SmtpPort)
-        {
-            EnableSsl = configuration.EnableSsl,
-            Credentials = new NetworkCredential(
-                configuration.UserName,
-                configuration.Password)
-        };
-
-        await smtpClient.SendMailAsync(
-            mailMessage,
-            token);
+        await delivery.SendAsync(mailMessage, token);
         SetDelivery("SMTP_PRIHVATIO");
 
         return true;

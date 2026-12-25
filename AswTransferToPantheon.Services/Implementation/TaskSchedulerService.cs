@@ -635,6 +635,12 @@ namespace AswTransferToPantheon.Services.Implementation
                     taskName,
                     $"END {taskName}.");
             }
+            catch (ClWmsTimeoutException exception)
+            {
+                var message = "Prenos artikala i korak kreiranja idenata su završeni. " + exception.Message;
+                await LogCritical(groupName, "KreiranjeDokumenata_CL_WMS", message, exception);
+                throw new CriticalTransferException(message, exception);
+            }
             catch (Exception exception)
             {
                 if (TransferErrorHelper.IsCriticalError(exception))
