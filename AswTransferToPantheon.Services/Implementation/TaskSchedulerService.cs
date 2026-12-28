@@ -1,4 +1,4 @@
-﻿using AswTransferToPantheon.Infrastructure.Configuration;
+using AswTransferToPantheon.Infrastructure.Configuration;
 using AswTransferToPantheon.Infrastructure.Enums;
 using AswTransferToPantheon.Services.Interfaces;
 using Microsoft.Extensions.Options;
@@ -25,6 +25,7 @@ namespace AswTransferToPantheon.Services.Implementation
         private readonly IDocumentCreationService_CL_WMS documentCreationService_CL_WMS;
         private readonly ICentrosinergijaKreiranjeIdenataService centrosinergijaKreiranjeIdenataService;
         private readonly INaloziTransferService naloziTransferService;
+        private readonly IDailyReportService dailyReportService;
         private readonly IBoDocumentImportService boDocumentImportService;
         public Action<string> LogAction { get; set; }
 
@@ -43,9 +44,11 @@ namespace AswTransferToPantheon.Services.Implementation
                                     ICentrosinergijaKreiranjeIdenataService centrosinergijaKreiranjeIdenataService,
                                     IBoDocumentImportService boDocumentImportService,
                                     IKifDocumentProcessingService kifDocumentProcessingService,
-                                    IWmsDocumentProcessingService wmsDocumentProcessingService)
+                                    IWmsDocumentProcessingService wmsDocumentProcessingService,
+                                    IDailyReportService dailyReportService)
         {
             this.schedulerConfiguration = schedulerConfiguration;
+            this.dailyReportService = dailyReportService;
             this.kifTransferService = kifTransferService;
             this.kufTransferService = kufTransferService;
             this.artikliTransferService = artikliTransferService;
@@ -66,6 +69,7 @@ namespace AswTransferToPantheon.Services.Implementation
             var configuration = schedulerConfiguration.Value;
 
             // Transferi i njihovi nastavci ne treba da zauzimaju nit prozora.
+            _ = Task.Run(() => ScheduleDailyReport(configuration.DailyReport));
             _ = Task.Run(() => ScheduleDailyTasks(configuration.DailyTasks));
             _ = Task.Run(() => SchedulePeriodicTasks(configuration.PeriodicTasks));
             _ = Task.Run(() => ScheduleNaloziTasks(configuration.NaloziTasks));

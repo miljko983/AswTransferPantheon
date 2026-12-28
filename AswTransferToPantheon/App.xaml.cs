@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using AswTransferToPantheon.Infrastructure.Configuration;
 using AswTransferToPantheon.Services.Implementation;
 using AswTransferToPantheon.Services.Interfaces;
@@ -47,6 +47,7 @@ namespace AswTransferToPantheon
                 services.AddHostedService<EmailRecipientRefreshService>();
                 services.AddSingleton<IEmailNotificationService, EmailNotificationService>();
                 services.AddSingleton<EmailErrorHistoryService>();
+                services.AddSingleton<IDailyReportService, DailyReportService>();
                 services.AddSingleton<ITaskSchedulerService, TaskSchedulerService>();
                 services.AddTransient<IDocumentCreationService_CL_WMS, DocumentCreationService_CL_WMS>();
                 services.AddTransient<ICentrosinergijaKreiranjeIdenataService, CentrosinergijaKreiranjeIdenataService>();

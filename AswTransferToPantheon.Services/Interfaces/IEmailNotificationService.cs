@@ -1,9 +1,10 @@
-﻿using AswTransferToPantheon.Infrastructure.Models;
+using AswTransferToPantheon.Infrastructure.Models;
 
 namespace AswTransferToPantheon.Services.Interfaces;
 
 public interface IEmailNotificationService
 {
+    Task<bool> SendDailyReportAsync(DailyReport report, CancellationToken token);
     Task SendTestEmail(CancellationToken token);
     Task SendApplicationClosingEmail(string reason, CancellationToken token);
     Task SendBadRecordsSummaryEmail(string groupName, string taskName, List<BadRecordInfo> badRecords, CancellationToken token);

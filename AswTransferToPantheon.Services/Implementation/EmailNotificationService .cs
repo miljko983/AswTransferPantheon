@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using System.Net.Mail;
 using System.Text;
 using System.Text.Encodings.Web;
@@ -102,7 +102,7 @@ public sealed partial class EmailNotificationService : IEmailNotificationService
         return SendEmail(notification.Subject, body, "Task", token);
     }
 
-    private async Task<bool> SendEmail(string subject, string body, string oblast, CancellationToken token)
+    private async Task<bool> SendEmail(string subject, string body, string oblast, CancellationToken token, Func<Attachment>? attachment = null)
     {
         if (!configuration.Enabled)
         {
@@ -137,6 +137,7 @@ public sealed partial class EmailNotificationService : IEmailNotificationService
             mailMessage.CC.Add(cc);
         }
 
+        if (attachment != null) mailMessage.Attachments.Add(attachment());
         await delivery.SendAsync(mailMessage, token);
         SetDelivery("SMTP_PRIHVATIO");
 
