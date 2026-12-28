@@ -118,15 +118,15 @@ public sealed class BoDocumentImportService(
             query.Parameters.Add("@ImportId", SqlDbType.BigInt).Value = result.ImportId.Value;
             query.CommandText = """
                 SELECT k.Nalog, SUM(i.anDebit), SUM(i.anCredit)
-                FROM dbo._tb_BOImportKontrola k
+                FROM TRANSFER.dbo._tb_BOImportKontrola k
                 LEFT JOIN dbo.tHE_AcctTransItem i
-                  ON i.acKey=k.Nalog AND i.acAcct LIKE '20%'
+                  ON i.acKey=k.Nalog COLLATE DATABASE_DEFAULT AND i.acAcct LIKE '20%'
                 WHERE k.ImportId=@ImportId AND NULLIF(RTRIM(k.Nalog),'') IS NOT NULL
                 GROUP BY k.Nalog;
 
                 SELECT DISTINCT m.acKey, d.Dokument, m.acReceiver
-                FROM dbo._tb_BOImportDokumenti d
-                JOIN dbo.tHE_Move m ON m.acKey=d.acKey
+                FROM TRANSFER.dbo._tb_BOImportDokumenti d
+                JOIN dbo.tHE_Move m ON m.acKey=d.acKey COLLATE DATABASE_DEFAULT
                 WHERE d.ImportId=@ImportId AND m.acVerifyStatus='O'
                 ORDER BY m.acKey;
                 """;
@@ -235,7 +235,7 @@ public sealed class BoDocumentImportService(
                     BrojDokumenata AS KreiranoDokumenata,
                     BrojStavki AS KreiranoStavki,
                     BrojGresaka
-                FROM dbo._tb_BOImportKontrola
+                FROM TRANSFER.dbo._tb_BOImportKontrola
                 WHERE ImportId = @ImportId;
 
                 SELECT
@@ -247,11 +247,11 @@ public sealed class BoDocumentImportService(
                     k.VrstaNaloga,
                     d.BrojStavki,
                     k.Nalog
-                FROM dbo._tb_BOImportDokumenti AS d
-                INNER JOIN dbo._tb_BOImportKontrola AS k
+                FROM TRANSFER.dbo._tb_BOImportDokumenti AS d
+                INNER JOIN TRANSFER.dbo._tb_BOImportKontrola AS k
                     ON k.ImportId = d.ImportId
                 LEFT JOIN dbo.tHE_Move AS m
-                    ON m.acKey = d.acKey
+                    ON m.acKey = d.acKey COLLATE DATABASE_DEFAULT
                 WHERE d.ImportId = @ImportId
                 ORDER BY d.Dokument;
 
@@ -269,7 +269,7 @@ public sealed class BoDocumentImportService(
                     Procedura,
                     Linija,
                     Vreme
-                FROM dbo._tb_BOImportGreske
+                FROM TRANSFER.dbo._tb_BOImportGreske
                 WHERE ImportId = @ImportId
                 ORDER BY GreskaId;
                 """;
