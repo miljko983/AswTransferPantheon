@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -66,6 +66,7 @@ public sealed class WmsJournalResult
 
     public string AcDocType { get; set; } = "";
     public string AcKey { get; set; } = "";
+    public string Upozorenje { get; set; } = "";
     public string AcNote { get; set; } = "";
 
     // Kreiran, Predlog ili Preskocen. SQL greske su u zasebnom rezultatu.

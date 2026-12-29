@@ -9,7 +9,7 @@ public sealed partial class EmailNotificationService
 {
     public Task<bool> SendDailyReportAsync(DailyReport report, CancellationToken token)
     {
-        const string key = "DailyReport";
+        var key = report.Area;
         if (!TryGetNotification(key, out var notification)) return Task.FromResult(false);
         var content = BuildDailyReport(report);
         var date = report.Day.ToString("dd.MM.yyyy");
@@ -19,7 +19,7 @@ public sealed partial class EmailNotificationService
         return SendEmail(notification.Subject.Replace("{{Date}}",date),html,key,token,
             report.Open.Count == 0 ? null : () => new System.Net.Mail.Attachment(
                 new MemoryStream(DailyReportWorkbook.Create(report.Open), writable:false),
-                $"Dokumenti_O_{report.Day:yyyy-MM-dd}.xlsx",
+                $"Dokumenti_O_{(report.IsBo ? "BO" : "KIF_KUF_VLP")}_{report.Day:yyyy-MM-dd}.xlsx",
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"));
     }
 
@@ -42,10 +42,9 @@ public sealed partial class EmailNotificationService
             b.Append($"<tr style='background:{color};color:white'><th>{headers.Replace("|","</th><th>")}</th></tr>");
         }
         void End() => b.Append("</table>");
-        b.Append($"<h2>ASW Transfer · Dnevni izveštaj za {r.Day:dd.MM.yyyy}.</h2>");
-        Table("Pregled","Dokumenti|Nalozi|Artikli CL_WMS|Identi CENTROSINERGIJA|Ukupno za proveru (O)");
-        Row(r.Documents.Sum(x=>x.Count),r.Journals.Sum(x=>x.Count),
-            r.Items.Count(x=>x.Database=="CL_WMS"),r.Items.Count(x=>x.Database=="CENTROSINERGIJA"),r.Open.Count);
+        b.Append($"<h2>ASW Transfer · {r.Label} · Dnevni izveštaj za {r.Day:dd.MM.yyyy}.</h2>");
+        Table("Pregled","Dokumenti|Nalozi|Ukupno za proveru (O)");
+        Row(r.Documents.Sum(x=>x.Count),r.Journals.Sum(x=>x.Count),r.Open.Count);
         End();
         const string columns = "Obrada|Vrsta|Naziv|Od|Do|Broj";
         if (r.Documents.Count > 0)
@@ -56,29 +55,16 @@ public sealed partial class EmailNotificationService
         }
         if (r.Journals.Count > 0)
         {
-            Table("Kreirani finansijski nalozi",columns+"|Duguje|Potražuje|Razlika|BO potraživanja (20%)");
+            Table("Kreirani finansijski nalozi",columns+"|Duguje|Potražuje|Razlika"+
+                (r.IsBo ? "|BO potraživanja (20%)" : ""));
             foreach (var x in r.Journals)
-                Row(x.Source,x.Type,x.Name,x.First,x.Last,x.Count,Money(x.Debit),Money(x.Credit),
-                    Money(x.Debit-x.Credit),x.Source=="BO" ? Money(x.Receivable) : "–");
+            {
+                object[] cells = [x.Source,x.Type,x.Name,x.First,x.Last,x.Count,Money(x.Debit),
+                    Money(x.Credit),Money(x.Debit-x.Credit)];
+                Row(r.IsBo ? cells.Append((object)Money(x.Receivable)).ToArray() : cells);
+            }
             End();
         }
-        if (r.Items.Count > 0)
-        {
-            Table("Novi artikli i identi","Baza|Šifra|Naziv");
-            foreach (var x in r.Items) Row(x.Database,x.Code,x.Name);
-            End();
-        }
-        if (r.UnconfirmedItems.Count > 0)
-        {
-            b.Append("<p>U Pantheonu postoje i novi zapisi bez potvrde da ih je kreirao Transfer. Nisu uključeni u zbir.</p>");
-            Table("Provera porekla artikala i idenata","Baza|Evidencija|Broj");
-            foreach (var g in r.UnconfirmedItems.GroupBy(x => (x.Database,x.Name)))
-                Row(g.Key.Database,g.Key.Name,g.Count());
-            End();
-        }
-        else if (r.Items.Count == 0)
-            b.Append("<p>Nema evidentiranih novih artikala i idenata.</p>");
-
         if (r.Open.Count == 0) b.Append("<p>Nema dokumenata sa statusom O.</p>");
         else
         {

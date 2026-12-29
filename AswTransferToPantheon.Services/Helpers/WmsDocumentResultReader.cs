@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data.Common;
 using System.Data.SqlTypes;
@@ -93,6 +93,7 @@ public static class WmsDocumentResultReader
                         AcDocType = row.Text("acDocType"),
                         AcKey = row.Text("acKey"),
                         AcNote = row.Text("acNote"),
+                        Upozorenje = row.Has("Upozorenje") ? row.Text("Upozorenje") : "",
                         Status = row.Text("Status"),
                         BrojStavki = row.RequiredInteger("BrojStavki"),
                         BrojZamenaKonta = row.RequiredInteger("BrojZamenaKonta"),

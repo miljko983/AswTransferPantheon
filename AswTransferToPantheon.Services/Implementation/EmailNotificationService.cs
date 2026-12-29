@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -125,6 +125,16 @@ public sealed partial class EmailNotificationService
         builder.AppendLine("</table>");
         builder.AppendLine("<p>Od/do su najmanji i najveći ključ kreiran u ovom prolazu. " +
             "Opseg može imati prekide; poslednja kolona prikazuje stvarni broj naloga.</p>");
+        var warnings = created.Where(x => !string.IsNullOrWhiteSpace(x.Upozorenje)).ToList();
+        if (warnings.Count > 0)
+        {
+            builder.AppendLine("<h4>Upozorenja uz kreirane naloge</h4><table border='1' cellpadding='5' cellspacing='0'>" +
+                "<tr><th>Izvorni ID</th><th>Nalog</th><th>Upozorenje</th></tr>");
+            foreach (var item in warnings)
+                builder.AppendLine($"<tr><td>{WmsHtml(item.NalogId)}</td><td>{WmsHtml(item.AcKey)}</td>" +
+                    $"<td>{WmsHtml(item.Upozorenje)}</td></tr>");
+            builder.AppendLine("</table>");
+        }
         return builder.ToString();
     }
 
