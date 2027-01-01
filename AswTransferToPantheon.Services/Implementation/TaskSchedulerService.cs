@@ -18,6 +18,7 @@ namespace AswTransferToPantheon.Services.Implementation
         private readonly IKufTransferService kufTransferService;
         private Dictionary<string, DateTime> executionTimes = null!;
         private readonly CancellationTokenSource cancellationTokenSource = new CancellationTokenSource();
+        private readonly IKomitentiMapTransferService komitentiMapTransferService;
         private readonly IArtikliTransferService artikliTransferService;
         private readonly ITransferFileLogger transferFileLogger;
         private readonly IEmailNotificationService emailNotificationService;
@@ -35,6 +36,7 @@ namespace AswTransferToPantheon.Services.Implementation
                                     IOptions<SchedulerConfiguration> schedulerConfiguration,
                                     IKifTransferService kifTransferService,
                                     IKufTransferService kufTransferService,
+                                    IKomitentiMapTransferService komitentiMapTransferService,
                                     IArtikliTransferService artikliTransferService,
                                     IVlpIzvSveTransferService vlpIzvSveTransferService,
                                     INaloziTransferService naloziTransferService,
@@ -51,6 +53,7 @@ namespace AswTransferToPantheon.Services.Implementation
             this.dailyReportService = dailyReportService;
             this.kifTransferService = kifTransferService;
             this.kufTransferService = kufTransferService;
+            this.komitentiMapTransferService = komitentiMapTransferService;
             this.artikliTransferService = artikliTransferService;
             this.vlpIzvSveTransferService = vlpIzvSveTransferService;
             this.naloziTransferService = naloziTransferService;
@@ -453,6 +456,7 @@ namespace AswTransferToPantheon.Services.Implementation
         {
             switch (type)
             {
+                case TaskType.KomitentiMap: return TransferKomitentiMap(groupName, batchSize);
                 case TaskType.Artikli: return TransferArtikli(batchSize, groupName, nameof(TaskType.Artikli), executeDocumentCreation);
                 case TaskType.Kif: return TransferKif(batchSize, groupName, nameof(TaskType.Kif));
                 case TaskType.Kuf:
@@ -461,6 +465,13 @@ namespace AswTransferToPantheon.Services.Implementation
                 case TaskType.VLPIzvSve: return TransferVlpIzvSve(batchSize, daysBack, groupName, nameof(TaskType.VLPIzvSve));
                 default: return Task.CompletedTask;
             }
+        }
+
+        private async Task TransferKomitentiMap(string groupName, int batchSize)
+        {
+            LogAction?.Invoke($"{groupName} - KOMITENTIMAP: početak prenosa.");
+            var result = await komitentiMapTransferService.TransferAsync(batchSize, cancellationTokenSource.Token);
+            LogAction?.Invoke($"{groupName} - KOMITENTIMAP: pročitano {result.Read}, dodato {result.Inserted}, izmenjeno {result.Updated}.");
         }
 
         private Task TransferNalozi(NaloziTaskConfiguration naloziTask)

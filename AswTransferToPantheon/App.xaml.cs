@@ -39,6 +39,7 @@ namespace AswTransferToPantheon
                 services.AddTransient<IKifTransferService, KifTransferService>();
                 services.AddTransient<IKifDocumentProcessingService, KifDocumentProcessingService>();
                 services.AddTransient<IArtikliTransferService, ArtikliTransferService>();
+                services.AddTransient<IKomitentiMapTransferService, KomitentiMapTransferService>();
                 services.AddTransient<IVlpIzvSveTransferService, VlpIzvSveTransferService>();
                 services.AddSingleton<ITransferFileLogger, TransferFileLogger>();
                 services.AddSingleton<TransferJournal>();

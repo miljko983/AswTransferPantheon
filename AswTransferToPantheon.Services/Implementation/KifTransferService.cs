@@ -71,7 +71,7 @@ namespace AswTransferToPantheon.Services.Implementation
                 LogAction?.Invoke(
                     $"KIF paket {batchNumber}: ubačeno {noviKifovi.Count} KIF, " +
                     $"{seoResult.StavkeInserted} stavki (postojećih identičnih: {kifStavke.Count - seoResult.StavkeInserted}), {kifDatumValute.Count} datum valute, " +
-                    $"{kifKomentari.Count} komentara, {seoResult.VlpInserted} VLP zaglavlja. " +
+                    $"{kifKomentari.Count} pročitanih komentara, {seoResult.VlpInserted} VLP zaglavlja. " +
                     $"eOtpremnicaSEO: novih {seoResult.Inserted}, osveženih {seoResult.Updated}.");
 
               //  var artikalIds = kifStavke
@@ -902,23 +902,36 @@ namespace AswTransferToPantheon.Services.Implementation
                 return;
             }
 
-            var table = CreateKifKomentariDataTable(kifKomentari);
+            using var table = CreateKifKomentariDataTable(kifKomentari);
+            await using var cmd = connection.CreateCommand();
+            cmd.Transaction = transaction;
+            cmd.CommandTimeout = 120;
+            cmd.CommandText = """
+                SELECT TOP (0) IDKIFA, TIPKOMENTARA, REDNIBROJ, TEKST
+                INTO #KifKomentariSync FROM dbo.KIFKOMENTAR;
+                CREATE UNIQUE CLUSTERED INDEX IX_KifKomentariSync
+                    ON #KifKomentariSync(IDKIFA, TIPKOMENTARA, REDNIBROJ);
+                """;
+            await cmd.ExecuteNonQueryAsync(token);
 
-            using var bulkCopy = new SqlBulkCopy(
-                connection,
-                SqlBulkCopyOptions.CheckConstraints,
-                transaction);
-
-            bulkCopy.DestinationTableName = "dbo.KIFKOMENTAR";
-            bulkCopy.BatchSize = kifKomentari.Count;
-            bulkCopy.BulkCopyTimeout = 60;
-
-            foreach (DataColumn column in table.Columns)
+            using var bulkCopy = new SqlBulkCopy(connection, SqlBulkCopyOptions.CheckConstraints, transaction)
             {
+                DestinationTableName = "#KifKomentariSync",
+                BatchSize = kifKomentari.Count,
+                BulkCopyTimeout = 60
+            };
+            foreach (DataColumn column in table.Columns)
                 bulkCopy.ColumnMappings.Add(column.ColumnName, column.ColumnName);
-            }
+            await bulkCopy.WriteToServerAsync(table, token);
 
-            await bulkCopy.WriteToServerAsync(table);
+            cmd.CommandText = """
+                INSERT dbo.KIFKOMENTAR(IDKIFA, TIPKOMENTARA, REDNIBROJ, TEKST)
+                SELECT s.IDKIFA, s.TIPKOMENTARA, s.REDNIBROJ, s.TEKST
+                FROM #KifKomentariSync s
+                WHERE NOT EXISTS (SELECT 1 FROM dbo.KIFKOMENTAR d WITH (UPDLOCK, HOLDLOCK)
+                    WHERE d.IDKIFA = s.IDKIFA AND d.TIPKOMENTARA = s.TIPKOMENTARA AND d.REDNIBROJ = s.REDNIBROJ);
+                """;
+            await cmd.ExecuteNonQueryAsync(token);
         }
 
         private DataTable CreateKifKomentariDataTable(List<KifKomentar> kifKomentari)

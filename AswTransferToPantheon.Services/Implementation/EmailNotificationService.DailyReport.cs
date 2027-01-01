@@ -17,9 +17,9 @@ public sealed partial class EmailNotificationService
             ? notification.BodyTemplate.Replace("{{Date}}", date).Replace("{{Content}}",content)
             : $"<html><body>{content}</body></html>";
         return SendEmail(notification.Subject.Replace("{{Date}}",date),html,key,token,
-            report.Open.Count == 0 ? null : () => new System.Net.Mail.Attachment(
+            !report.IsBo || report.Open.Count == 0 ? null : () => new System.Net.Mail.Attachment(
                 new MemoryStream(DailyReportWorkbook.Create(report.Open), writable:false),
-                $"Dokumenti_O_{(report.IsBo ? "BO" : "KIF_KUF_VLP")}_{report.Day:yyyy-MM-dd}.xlsx",
+                $"Dokumenti_O_BO_{report.Day:yyyy-MM-dd}.xlsx",
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"));
     }
 
@@ -74,7 +74,7 @@ public sealed partial class EmailNotificationService
                          .OrderBy(x=>x.Key.Day).ThenBy(x=>x.Key.Source).ThenBy(x=>x.Key.Type))
                 Row(g.Key.Day?.ToString("dd.MM.yyyy") ?? "–",g.Key.Source,g.Key.Type,g.Count());
             End();
-            b.Append("<p>Kompletan spisak dokumenata sa statusom O nalazi se u Excel prilogu.</p>");
+            if (r.IsBo) b.Append("<p>Kompletan spisak dokumenata sa statusom O nalazi se u Excel prilogu.</p>");
         }
         return b.ToString();
     }

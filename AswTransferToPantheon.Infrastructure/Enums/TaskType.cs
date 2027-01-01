@@ -10,6 +10,7 @@
         Kif,
         VLPIzvSve,
         Nalozi,
-        Kuf
+        Kuf,
+        KomitentiMap
     }
 }
